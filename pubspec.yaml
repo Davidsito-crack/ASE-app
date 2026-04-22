@@ -1,0 +1,36 @@
+name: soporte_tecnico
+description: "Soporte técnico app"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.1.0
+  encrypt: ^5.0.3
+  crypto: ^3.0.3
+  path_provider: ^2.1.1
+  image_picker: ^1.0.7
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/ASE.png"
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/ASElogo.png"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/ASE.png
