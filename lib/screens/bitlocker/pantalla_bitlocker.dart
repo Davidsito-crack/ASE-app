@@ -184,7 +184,7 @@ class _PantallaBitlockersState extends State<PantallaBitlockers> {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancelar")),
           ElevatedButton(
             onPressed: () {
-              if (passController.text == "ASE2026\$\$") {
+              if (passController.text == "ASE2026") {
                 setState(() => _accesoConcedido = true);
                 Navigator.pop(context);
                 _mostrarClave(item);
@@ -202,7 +202,7 @@ class _PantallaBitlockersState extends State<PantallaBitlockers> {
 
   String _desencriptar(String cifradoBase64) {
     try {
-      final keyHash = sha256.convert(utf8.encode("ASE2026\$\$")).bytes;
+      final keyHash = sha256.convert(utf8.encode("ASE2026")).bytes;
       final key = encrypt.Key(Uint8List.fromList(keyHash));
       final decodedBytes = base64.decode(cifradoBase64);
       final iv = encrypt.IV(decodedBytes.sublist(0, 16));

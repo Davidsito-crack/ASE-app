@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class PantallaReportes extends StatefulWidget {
   const PantallaReportes({super.key});
@@ -113,7 +115,94 @@ class _PantallaReportesState extends State<PantallaReportes> {
     );
   }
 
-  // --- PASO 1: SELECCIONAR MES ---
+  void _pantallaSeleccionarUsuario() async {
+    try {
+      final response = await http.get(Uri.parse('${ApiService.baseUrl}/api/reporte_impresoras/usuarios_envio'));
+      if (response.statusCode != 200) return;
+
+      final data = jsonDecode(response.body);
+      List<dynamic> usuarios = data['usuarios'] ?? [];
+
+      if (!mounted) return;
+
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
+        builder: (context) => Container(
+          height: MediaQuery.of(context).size.height * 0.6,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
+              const SizedBox(height: 20),
+              const Text("SELECCIONAR DESTINATARIO", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 20),
+              Expanded(
+                child: usuarios.isEmpty
+                    ? const Center(child: Text("No se encontraron usuarios"))
+                    : ListView.builder(
+                  itemCount: usuarios.length,
+                  itemBuilder: (context, i) {
+                    final user = usuarios[i];
+                    return Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(backgroundColor: Colors.blueGrey, child: Icon(Icons.person, color: Colors.white)),
+                        title: Text(user['nombre'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(user['correo'] ?? ''),
+                        trailing: const Icon(Icons.send_rounded, color: Colors.blue),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _enviarReporte(user['nombre'], user['correo']);
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("❌ Error de conexión con el servidor")));
+    }
+  }
+
+  // --- NUEVA FUNCIÓN: Enviar el reporte ---
+  void _enviarReporte(String nombre, String correo) async {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Enviando reporte a $nombre...")));
+
+    try {
+      final resp = await http.post(
+        Uri.parse('${ApiService.baseUrl}/api/reporte_impresoras/enviar_excel'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"nombre": nombre, "correo": correo}),
+      );
+
+      if (resp.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(backgroundColor: Colors.green, content: Text("✅ Correo enviado con éxito"))
+        );
+
+        // Esperamos un segundo para que lea el mensaje y cerramos todo
+        await Future.delayed(const Duration(seconds: 1));
+        if (!mounted) return;
+
+        // Esto cierra el modal de selección de usuario Y el modal de meses
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        // Nota: Si esta pantalla no es la primera de tu app, usa:
+        // Navigator.pop(context); // Cierra usuarios
+        // Navigator.pop(context); // Cierra meses
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("❌ El servidor no pudo enviar el correo")));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("❌ Error de red al intentar enviar")));
+    }
+  }
+
+  // --- PASO 1: SELECCIONAR MES (CON EL BOTÓN DE ENVÍO) ---
   void _verFlujoMeses() async {
     List<dynamic> meses = await ApiService.obtenerMesesDisponibles();
     if (!mounted) return;
@@ -121,16 +210,33 @@ class _PantallaReportesState extends State<PantallaReportes> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
       builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
+        height: MediaQuery.of(context).size.height * 0.75,
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text("1. SELECCIONAR MES",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
             const SizedBox(height: 20),
+            const Text("1. SELECCIONAR MES", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 20),
+
+            // BOTÓN DE ENVÍO DE REPORTE GENERAL
+            ElevatedButton.icon(
+              onPressed: () => _pantallaSeleccionarUsuario(),
+              icon: const Icon(Icons.email_outlined),
+              label: const Text("ENVIAR REPORTE GENERAL (EXCEL)", style: TextStyle(fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1E293B),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 55),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 10),
+
             Expanded(
               child: meses.isEmpty
                   ? const Center(child: Text("No hay reportes registrados aún"))
@@ -139,11 +245,8 @@ class _PantallaReportesState extends State<PantallaReportes> {
                 itemBuilder: (context, i) => Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
-                    leading:
-                    const Icon(Icons.calendar_month, color: Colors.blue),
-                    title: Text(meses[i],
-                        style:
-                        const TextStyle(fontWeight: FontWeight.bold)),
+                    leading: const Icon(Icons.calendar_month, color: Colors.blue),
+                    title: Text(meses[i], style: const TextStyle(fontWeight: FontWeight.bold)),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
                       Navigator.pop(context);
@@ -412,7 +515,6 @@ class _PantallaReportesState extends State<PantallaReportes> {
                   backgroundColor: Colors.green
               ),
               onPressed: () async {
-                // Validación básica para no guardar basura
                 if (serieCtrl.text.isEmpty || nameCtrl.text.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text("⚠️ Por favor llena todos los campos"))
@@ -420,7 +522,6 @@ class _PantallaReportesState extends State<PantallaReportes> {
                   return;
                 }
 
-                // Llamada al servicio
                 bool ok = await ApiService.cambiarEquipoEspecifico(
                     nombreViejo,
                     nameCtrl.text,
@@ -429,23 +530,23 @@ class _PantallaReportesState extends State<PantallaReportes> {
 
                 if (ok) {
                   if (!mounted) return;
-                  Navigator.pop(context); // Cierra el modal de edición
-                  await _obtenerDatos();  // RECARGA LA LISTA (Aquí es donde se ve el cambio)
+
+                  // SOLUCIÓN: Usamos el Navigator del contexto raíz o cerramos con cuidado.
+                  // Primero cerramos el modal actual (el formulario de actualización)
+                  Navigator.of(context).pop();
+
+                  // Agregamos un pequeño delay o simplemente refrescamos.
+                  // Si quieres cerrar también el menú de opciones previo:
+                  // Navigator.of(context).pop();
+
+                  await _obtenerDatos(); // Refresca la lista de la pantalla principal
 
                   ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          backgroundColor: Colors.green,
-                          content: Text("✅ Equipo actualizado y guardado")
-                      )
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("❌ Error al guardar en el servidor"))
+                      const SnackBar(backgroundColor: Colors.green, content: Text("✅ Equipo actualizado"))
                   );
                 }
               },
-              child: const Text("GUARDAR CAMBIOS",
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              child: const Text("GUARDAR CAMBIOS", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 40),
           ],

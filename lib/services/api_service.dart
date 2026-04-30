@@ -16,13 +16,15 @@ class ApiService {
 
   // Obtener la flota actual ------------------------------------------------------------------
   static Future<Map<String, dynamic>> obtenerImpresoras() async {
-    final resp = await http.get(Uri.parse('$baseUrl/api/reporte_impresoras/actual'));
+    final resp = await http.get(
+        Uri.parse('$baseUrl/api/reporte_impresoras/actual'));
     if (resp.statusCode == 200) return jsonDecode(resp.body);
     return {"proveedor": "Error", "impresoras": {}};
   }
 
   // Nombre y Serial
-  static Future<bool> cambiarProveedor(String nombre, List<Map<String, String>> bn, List<Map<String, String>> col) async {
+  static Future<bool> cambiarProveedor(String nombre,
+      List<Map<String, String>> bn, List<Map<String, String>> col) async {
     final resp = await http.post(
       Uri.parse('$baseUrl/api/reporte_impresoras/configurar_flota'),
       headers: {"Content-Type": "application/json"},
@@ -36,7 +38,8 @@ class ApiService {
   }
 
   static Future<List<dynamic>> obtenerHistorialReportes() async {
-    final resp = await http.get(Uri.parse('$baseUrl/api/reporte_impresoras/historial_reportes'));
+    final resp = await http.get(
+        Uri.parse('$baseUrl/api/reporte_impresoras/historial_reportes'));
     if (resp.statusCode == 200) return jsonDecode(resp.body);
     return [];
   }
@@ -53,7 +56,8 @@ class ApiService {
 
   // Se obtiene reportes por meses -------------------------------------------------------------
   static Future<List<dynamic>> obtenerMesesDisponibles() async {
-    final resp = await http.get(Uri.parse('$baseUrl/api/reporte_impresoras/meses_disponibles'));
+    final resp = await http.get(
+        Uri.parse('$baseUrl/api/reporte_impresoras/meses_disponibles'));
     return resp.statusCode == 200 ? jsonDecode(resp.body) : [];
   }
 
@@ -67,7 +71,8 @@ class ApiService {
   }
 
   // Se obtiene reportes por impresoras ---------------------------------------------------------
-  static Future<List<dynamic>> obtenerImpresorasConReportes(String mesAno) async {
+  static Future<List<dynamic>> obtenerImpresorasConReportes(
+      String mesAno) async {
     final resp = await http.post(
       Uri.parse('$baseUrl/api/reporte_impresoras/impresoras_con_reportes'),
       headers: {"Content-Type": "application/json"},
@@ -76,7 +81,8 @@ class ApiService {
     return resp.statusCode == 200 ? jsonDecode(resp.body) : [];
   }
 
-  static Future<List<dynamic>> obtenerReportesFinales(String mesAno, String nombreImp) async {
+  static Future<List<dynamic>> obtenerReportesFinales(String mesAno,
+      String nombreImp) async {
     final resp = await http.post(
       Uri.parse('$baseUrl/api/reporte_impresoras/reportes_especificos'),
       headers: {"Content-Type": "application/json"},
@@ -86,7 +92,8 @@ class ApiService {
   }
 
   // NUEVA FUNCIÓN: Cambiar equipo individual
-  static Future<bool> cambiarEquipoEspecifico(String nombreViejo, String nuevoNombre, String nuevoSerial) async {
+  static Future<bool> cambiarEquipoEspecifico(String nombreViejo,
+      String nuevoNombre, String nuevoSerial) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/api/reporte_impresoras/cambiar_equipo_especifico'),
@@ -141,7 +148,8 @@ class ApiService {
   }
 
   // Guardar nuevos datos con contraseña --------------------------------------------------------
-  static Future<Map<String, dynamic>> guardarConfigDatos(String pass, List<String> datos) async {
+  static Future<Map<String, dynamic>> guardarConfigDatos(String pass,
+      List<String> datos) async {
     try {
       final resp = await http.post(
         Uri.parse('$baseUrl/api/config_datos'),
@@ -160,7 +168,8 @@ class ApiService {
   // Bitlockers ---------------------------------------------------------------------------------
   static Future<List<dynamic>> descargarBitlockers() async {
     try {
-      final resp = await http.get(Uri.parse('$baseUrl/api/descargar_bitlockers'));
+      final resp = await http.get(
+          Uri.parse('$baseUrl/api/descargar_bitlockers'));
       if (resp.statusCode == 200) return jsonDecode(resp.body);
     } catch (e) {
       print("Error Bitlockers: $e");
@@ -169,8 +178,55 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getInfoImpresiones() async {
-    final resp = await http.get(Uri.parse('$baseUrl/api/reporte_impresiones/actual'));
+    final resp = await http.get(
+        Uri.parse('$baseUrl/api/reporte_impresiones/actual'));
     if (resp.statusCode == 200) return jsonDecode(resp.body);
     return {"proveedor": "Error", "impresoras": []};
+  }
+
+  // Gestión de Catálogo de Tóners ---------------------------------------------
+  static Future<List<dynamic>> obtenerCatalogoToners() async {
+    try {
+      final resp = await http.get(
+          Uri.parse('$baseUrl/api/toners/movil/catalogo'));
+      return resp.statusCode == 200 ? jsonDecode(resp.body) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  static Future<bool> agregarToner(Map<String, dynamic> datos) async {
+    try {
+      final resp = await http.post(
+        Uri.parse('$baseUrl/api/toners/movil/agregar'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(datos),
+      );
+      return resp.statusCode == 201;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  static Future<bool> eliminarToner(String codigo) async {
+    try {
+      final resp = await http.delete(
+          Uri.parse('$baseUrl/api/toners/movil/eliminar/$codigo'));
+      return resp.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+  static Future<bool> movimientoToner(Map<String, dynamic> datos) async {
+    try {
+      final resp = await http.post(
+        Uri.parse('$baseUrl/api/toners/movil/movimiento'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(datos),
+      );
+      return resp.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
   }
 }
