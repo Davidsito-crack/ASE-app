@@ -6,6 +6,7 @@ import '../screens/reportes/pantalla_reportes.dart';
 import '../screens/datos/pantalla_datos.dart';
 import '../screens/bitlocker/pantalla_bitlocker.dart';
 import '../screens/toners/pantalla_toners.dart';
+import '../screens/checklist/pantalla_check_list.dart';
 
 class MenuPrincipal extends StatefulWidget {
   const MenuPrincipal({super.key});
@@ -25,6 +26,7 @@ class _MenuPrincipalState extends State<MenuPrincipal> {
     {"titulo": "Incidencias", "icono": Icons.assignment_late_rounded},
     {"titulo": "Reportes", "icono": Icons.print_outlined},
     {"titulo": "Toners", "icono": Icons.opacity},
+    {"titulo": "Check List", "icono": Icons.fact_check_outlined},
     {"titulo": "Info", "icono": Icons.local_phone},
   ];
 
@@ -45,6 +47,8 @@ class _MenuPrincipalState extends State<MenuPrincipal> {
       case 6:
         return PantallaToners();
       case 7:
+        return const PantallaCheckListPrincipal();
+      case 8:
         return const PantallaConfigDatos();
       default:
         return _buildEscritorioInicio();

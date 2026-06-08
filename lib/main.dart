@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'menu/menu_principal.dart';
+import 'screens/carga/pantalla_carga.dart';
 
 void main() => runApp(MaterialApp(
-  home: const MenuPrincipal(),
+  home: const PantallaVerificacionVersion(), // Aquí le decimos que arranque primero con la validación
   debugShowCheckedModeBanner: false,
   theme: ThemeData(
     useMaterial3: true,
